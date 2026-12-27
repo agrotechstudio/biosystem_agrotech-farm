@@ -2,7 +2,11 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#142214">
   <title>Agrotech Farm — Biyosistem ve Agrotech Topluluğu</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -35,9 +39,19 @@
       height: 100%;
       height: 100dvh;
       overflow: hidden;
+      overscroll-behavior: none;
       background: #142214;
       color: #fef3c7;
       font-family: 'Inter', sans-serif;
+    }
+
+    body.mode-mobile {
+      position: fixed;
+      inset: 0;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
     }
 
     .font-pixel {
@@ -55,6 +69,39 @@
       display: block;
     }
 
+    #game-canvas {
+      touch-action: none;
+    }
+
+    /* Platform Selector Pills (PC / Mobil) */
+    .platform-pill {
+      font-family: 'Pixelify Sans', monospace;
+      background: rgba(10, 32, 22, 0.78);
+      border: 2px solid rgba(52, 211, 153, 0.55);
+      color: #d1fae5;
+      border-radius: 12px;
+      padding: 7px 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+      touch-action: manipulation;
+    }
+    .platform-pill:hover {
+      border-color: #fde047;
+      background: rgba(16, 185, 129, 0.24);
+    }
+    .platform-pill.selected {
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.92) 0%, rgba(4, 120, 87, 0.95) 100%);
+      border-color: #fef08a;
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transform: translateY(-1px);
+    }
+
     /* Stardew-inspired wooden panels */
     .pixel-wood {
       background: linear-gradient(180deg, #54341e 0%, #3d2415 100%);
@@ -67,7 +114,7 @@
     }
 
     .pixel-panel-dark {
-      background: rgba(24, 16, 11, 0.94);
+      background: rgba(24, 16, 11, 0.92);
       border: 2px solid #8a5b32;
       box-shadow: inset 0 1px 0 rgba(255, 235, 200, 0.12), 0 6px 20px rgba(0, 0, 0, 0.55);
       border-radius: 10px;
@@ -86,14 +133,13 @@
       border-radius: 8px;
       padding: 5px 10px;
       cursor: pointer;
-      transition: transform 0.08s ease, filter 0.12s ease;
+      transition: transform 0.08s ease, filter 0.12s ease, background 0.12s ease;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 4px;
       white-space: nowrap;
-      touch-action: manipulation;
     }
 
     .pixel-btn:hover:not(:disabled) { filter: brightness(1.12); }
@@ -114,27 +160,20 @@
       color: #ecfdf5;
       border-color: #064e3b;
     }
-    .pixel-btn.green.active {
-      background: linear-gradient(180deg, #34d399 0%, #059669 100%);
-      color: #052e16;
-      border-color: #fef08a;
-      box-shadow: 0 0 12px rgba(52, 211, 153, 0.65);
-    }
     .pixel-btn.gold {
       background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
       color: #1c1009;
       border-color: #451a03;
     }
-    .pixel-btn.gold.active {
-      background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
-      color: #1c1009;
-      border-color: #fffbeb;
-      box-shadow: 0 0 12px rgba(253, 224, 71, 0.6);
-    }
     .pixel-btn.blue {
       background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%);
       color: #f0f9ff;
       border-color: #0c4a6e;
+    }
+    .pixel-btn.purple {
+      background: linear-gradient(180deg, #8b5cf6 0%, #6d28d9 100%);
+      color: #f5f3ff;
+      border-color: #3b0764;
     }
     .pixel-btn.red {
       background: linear-gradient(180deg, #ef4444 0%, #991b1b 100%);
@@ -147,19 +186,31 @@
       box-shadow: 0 0 12px rgba(248, 113, 113, 0.7);
       border-color: #fef08a;
     }
-    .pixel-btn.purple {
-      background: linear-gradient(180deg, #a855f7 0%, #6b21a8 100%);
-      color: #faf5ff;
-      border-color: #3b0764;
+
+    /* Color swatches (character & tractor customization) */
+    .swatch-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 2px solid #241309;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      transition: transform 0.1s ease, border-color 0.1s ease;
+    }
+    .swatch-btn:hover { transform: scale(1.1); }
+    .swatch-btn.selected {
+      border-color: #fef08a;
+      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.65);
+      transform: scale(1.12);
     }
 
     /* Telemetry pills */
     .telemetry-pill {
       font-family: 'Pixelify Sans', monospace;
-      background: rgba(15, 23, 18, 0.88);
+      background: rgba(15, 23, 18, 0.85);
       border: 2px solid #5c3a21;
       border-radius: 8px;
-      padding: 3px 7px;
+      padding: 3px 8px;
       display: inline-flex;
       align-items: center;
       gap: 4px;
@@ -170,7 +221,7 @@
     /* Hotbar tool slots */
     .hotbar-slot {
       min-width: 72px;
-      max-width: 96px;
+      max-width: 92px;
       padding: 5px 6px;
       border-radius: 9px;
       background: linear-gradient(180deg, #3c2415 0%, #27160c 100%);
@@ -183,14 +234,13 @@
       justify-content: center;
       transition: transform 0.1s ease, border-color 0.12s ease, box-shadow 0.12s ease;
       flex-shrink: 0;
-      touch-action: manipulation;
     }
     .hotbar-slot:hover { border-color: #d97706; transform: translateY(-2px); }
     .hotbar-slot.selected {
       background: linear-gradient(180deg, #5d3a1f 0%, #3d2312 100%);
       border-color: #facc15;
       box-shadow: 0 0 12px rgba(250, 204, 21, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-      transform: translateY(-2px);
+      transform: translateY(-3px);
     }
     .hotbar-slot .slot-key {
       position: absolute;
@@ -208,28 +258,32 @@
       font-weight: 700;
       padding: 0 3px;
       border-radius: 4px;
-      background: rgba(16, 185, 129, 0.92);
+      background: rgba(16, 185, 129, 0.9);
       color: #052e16;
       font-family: 'Pixelify Sans', monospace;
     }
     .hotbar-slot .slot-badge.zero {
-      background: rgba(239, 68, 68, 0.92);
+      background: rgba(239, 68, 68, 0.9);
       color: #fff;
     }
 
-    /* Slim scrollbars */
+    /* Custom slim scrollbar */
     .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
     .thin-scroll::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.25); border-radius: 4px; }
     .thin-scroll::-webkit-scrollbar-thumb { background: #8a5b32; border-radius: 4px; }
 
-    /* Title Animations */
+    /* Title Screen animations & logo styling */
     @keyframes floatSlow {
       0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-7px); }
+      50% { transform: translateY(-8px); }
+    }
+    @keyframes cowBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
     }
     @keyframes glowPulse {
-      0%, 100% { box-shadow: 0 0 28px rgba(16, 185, 129, 0.45), 0 0 58px rgba(245, 158, 11, 0.2); }
-      50% { box-shadow: 0 0 42px rgba(16, 185, 129, 0.72), 0 0 84px rgba(245, 158, 11, 0.35); }
+      0%, 100% { box-shadow: 0 0 28px rgba(16, 185, 129, 0.45), 0 0 60px rgba(245, 158, 11, 0.2); }
+      50% { box-shadow: 0 0 42px rgba(16, 185, 129, 0.72), 0 0 85px rgba(245, 158, 11, 0.35); }
     }
     @keyframes shimmerText {
       0% { background-position: 0% 50%; }
@@ -237,16 +291,12 @@
     }
     @keyframes pulseWarning {
       0%, 100% { opacity: 1; }
-      50% { opacity: 0.62; }
-    }
-    @keyframes cowBob {
-      0%, 100% { transform: translateY(0px) rotate(0deg); }
-      50% { transform: translateY(-3px) rotate(1.5deg); }
+      50% { opacity: 0.6; }
     }
 
     .logo-float { animation: floatSlow 4s ease-in-out infinite; }
     .logo-ring { animation: glowPulse 3.2s ease-in-out infinite; }
-    .cow-bob { animation: cowBob 2.8s ease-in-out infinite; }
+    .cow-bob { animation: cowBob 2.4s ease-in-out infinite; }
     .banner-pulse { animation: pulseWarning 1.5s ease-in-out infinite; }
 
     .agrotech-title {
@@ -259,6 +309,36 @@
       animation: shimmerText 5s linear infinite;
       filter: drop-shadow(0 4px 0 rgba(6, 40, 24, 0.95)) drop-shadow(0 10px 24px rgba(0, 0, 0, 0.65));
       letter-spacing: 0.06em;
+    }
+
+    #zoom-controls {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      z-index: 15;
+    }
+    #minimap-wrap {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      z-index: 15;
+      padding: 4px;
+    }
+    #quest-panel {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 280px;
+      max-height: calc(100% - 20px);
+      z-index: 20;
+    }
+
+    .modal-backdrop {
+      background: rgba(8, 12, 10, 0.78);
+      backdrop-filter: blur(4px);
     }
 
     .title-cta {
@@ -275,7 +355,7 @@
 
     .title-sub-btn {
       font-family: 'Pixelify Sans', monospace;
-      background: rgba(10, 32, 22, 0.8);
+      background: rgba(10, 32, 22, 0.78);
       border: 2px solid rgba(52, 211, 153, 0.75);
       color: #d1fae5;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
@@ -283,59 +363,11 @@
       backdrop-filter: blur(4px);
       transition: all 0.15s ease;
     }
-    .title-sub-btn:hover { background: rgba(16, 185, 129, 0.28); border-color: #fde047; color: #fff; transform: translateY(-1px); }
-
-    .swatch-btn {
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
-      border: 2px solid rgba(0, 0, 0, 0.65);
-      cursor: pointer;
-      transition: transform 0.08s ease, box-shadow 0.1s ease;
-    }
-    .swatch-btn.selected {
-      border-color: #fef08a;
-      box-shadow: 0 0 0 2px #059669, 0 0 8px rgba(254, 240, 138, 0.75);
-      transform: scale(1.12);
-    }
-
-    #zoom-controls {
-      position: absolute;
-      top: 8px;
-      left: 8px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      z-index: 15;
-      max-width: calc(100% - 16px);
-    }
-
-    #minimap-wrap {
-      position: absolute;
-      bottom: 8px;
-      left: 8px;
-      z-index: 15;
-      padding: 4px;
-    }
-
-    /* No display:flex here so .hidden reliably closes quest panel */
-    #quest-panel {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      width: 280px;
-      max-width: calc(100vw - 16px);
-      max-height: calc(100% - 16px);
-      z-index: 20;
-    }
-    #quest-panel:not(.hidden) {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .modal-backdrop {
-      background: rgba(8, 12, 10, 0.78);
-      backdrop-filter: blur(4px);
+    .title-sub-btn:hover {
+      background: rgba(16, 185, 129, 0.25);
+      border-color: #fde047;
+      color: #fff;
+      transform: translateY(-1px);
     }
 
     @media (max-width: 768px) {
@@ -344,6 +376,191 @@
       .hotbar-slot { min-width: 62px; padding: 4px 4px; }
       #quest-panel { width: 250px; }
       #minimap-wrap { transform: scale(0.86); transform-origin: bottom left; }
+    }
+
+    /* ===================================================================== */
+    /* MOBILE LANDSCAPE MODE OPTIMIZATIONS (body.mode-mobile)                */
+    /* ===================================================================== */
+    .mobile-only { display: none !important; }
+    body.mode-mobile .mobile-only { display: inline-flex !important; }
+    body.mode-mobile .pc-only { display: none !important; }
+    body.mode-mobile #tooltip { display: none !important; }
+
+    body.mode-mobile #game-shell {
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    body.mode-mobile header {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding: 3px 6px;
+      padding-top: max(3px, env(safe-area-inset-top));
+      gap: 4px;
+      border-width: 2px;
+      border-radius: 0;
+    }
+    body.mode-mobile header > div {
+      flex-wrap: nowrap;
+      flex-shrink: 0;
+      gap: 3px;
+    }
+    body.mode-mobile .telemetry-pill {
+      font-size: 10.5px;
+      padding: 2px 5px;
+      border-width: 1.5px;
+    }
+    body.mode-mobile header .pixel-btn {
+      font-size: 11px;
+      padding: 4px 7px;
+      min-height: 28px;
+    }
+
+    body.mode-mobile #zoom-controls {
+      top: 6px;
+      left: 6px;
+      gap: 3px;
+      max-width: calc(100% - 62px);
+    }
+    body.mode-mobile #zoom-controls .zoom-btn,
+    body.mode-mobile #zoom-controls #btn-mount-tractor {
+      display: none !important;
+    }
+    body.mode-mobile #zoom-controls .pixel-btn {
+      font-size: 10.5px;
+      padding: 4px 7px;
+      min-height: 28px;
+    }
+
+    body.mode-mobile footer {
+      padding: 3px 6px;
+      gap: 3px;
+      border-width: 2px;
+      border-radius: 0;
+    }
+    body.mode-mobile #active-tool-desc {
+      display: none;
+    }
+    body.mode-mobile .cat-btn,
+    body.mode-mobile #btn-quick-hand,
+    body.mode-mobile #btn-quick-remove {
+      font-size: 10.5px;
+      padding: 4px 7px;
+      min-height: 28px;
+    }
+    body.mode-mobile .hotbar-slot {
+      min-width: 58px;
+      max-width: 78px;
+      padding: 3px 4px;
+      min-height: 46px;
+    }
+    body.mode-mobile #tractor-control-bar {
+      padding: 2px 6px;
+      gap: 4px;
+    }
+
+    body.mode-mobile #minimap-wrap {
+      transform: scale(0.76);
+      transform-origin: bottom left;
+      bottom: 6px;
+      left: 6px;
+    }
+    body.mode-mobile #quest-panel {
+      width: min(300px, calc(100vw - 72px));
+      max-height: calc(100% - 12px);
+    }
+    body.mode-mobile #save-indicator {
+      bottom: 4px;
+      right: 54px;
+      font-size: 9.5px;
+    }
+
+    /* Right-Edge Mobile Quick Action Stack */
+    #mobile-fab-stack {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      z-index: 18;
+    }
+    body.mode-mobile #mobile-fab-stack {
+      display: flex;
+    }
+    .mob-fab {
+      width: 38px;
+      height: 36px;
+      border-radius: 10px;
+      font-size: 16px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+      touch-action: manipulation;
+    }
+
+    /* Optional Mobile Virtual D-Pad */
+    #mobile-dpad {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      z-index: 18;
+      display: grid;
+      grid-template-columns: repeat(3, 38px);
+      grid-template-rows: repeat(3, 38px);
+      gap: 3px;
+      opacity: 0.88;
+      touch-action: none;
+    }
+    .dpad-btn {
+      font-family: 'Pixelify Sans', monospace;
+      background: rgba(24, 16, 11, 0.82);
+      border: 2px solid #a87544;
+      color: #fef3c7;
+      border-radius: 9px;
+      font-size: 15px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      user-select: none;
+    }
+    .dpad-btn.pressed {
+      background: rgba(16, 185, 129, 0.9);
+      border-color: #fef08a;
+      color: #052e16;
+      transform: scale(0.95);
+    }
+
+    /* Compact Mobile Modals & Title Screen in Short Landscape Heights */
+    body.mode-mobile .modal-backdrop {
+      padding: 6px;
+    }
+    body.mode-mobile .modal-backdrop > div {
+      max-height: 96dvh !important;
+    }
+    body.mode-mobile #title-screen {
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+    @media (max-height: 520px) {
+      body.mode-mobile #cow-teaser-card { padding: 4px 10px; }
+      body.mode-mobile #teaser-cow-canvas { width: 42px; height: 32px; }
+      body.mode-mobile #title-screen .logo-ring { width: 64px; height: 64px; margin-bottom: 6px; padding: 3px; }
+      body.mode-mobile .agrotech-title { font-size: 1.9rem !important; margin-bottom: 2px; }
+      body.mode-mobile #title-screen .title-cta { padding: 7px 22px; font-size: 1rem; }
+      body.mode-mobile #title-screen .title-sub-btn { padding: 6px 12px; font-size: 0.78rem; }
+      body.mode-mobile #title-screen footer { padding-bottom: 6px; }
+      body.mode-mobile #title-screen footer p { font-size: 11px; }
+      body.mode-mobile #title-screen .platform-pill { padding: 4px 9px; }
+      body.mode-mobile #title-save-info { font-size: 10.5px; margin-top: 4px; }
+      body.mode-mobile .mob-fab { width: 35px; height: 32px; font-size: 14px; }
+      body.mode-mobile #mobile-fab-stack { gap: 4px; }
     }
   </style>
 </head>
@@ -394,9 +611,28 @@
       <h1 class="agrotech-title text-4xl sm:text-6xl md:text-7xl font-bold uppercase leading-none mb-2">
         AGROTECH FARM
       </h1>
-      <p class="font-pixel text-emerald-100 text-xs sm:text-base tracking-wide mb-5" style="text-shadow: 0 2px 6px rgba(0,0,0,0.9);">
+      <p class="font-pixel text-emerald-100 text-xs sm:text-base tracking-wide mb-3" style="text-shadow: 0 2px 6px rgba(0,0,0,0.9);">
         Akıllı Sulama • Güneş Enerjisi • Otonom Traktör Simülasyonu
       </p>
+
+      <!-- Platform Selection: PC or Mobil -->
+      <div class="flex items-center justify-center gap-2 mb-3 w-full max-w-sm" role="group" aria-label="Platform Seçimi">
+        <button id="btn-platform-pc" type="button" class="platform-pill flex-1">
+          <span class="text-lg">💻</span>
+          <span class="flex flex-col text-left leading-tight">
+            <span class="font-bold text-sm">PC</span>
+            <span class="text-[10px] opacity-85">Fare & Klavye</span>
+          </span>
+        </button>
+        <button id="btn-platform-mobile" type="button" class="platform-pill flex-1">
+          <span class="text-lg">📱</span>
+          <span class="flex flex-col text-left leading-tight">
+            <span class="font-bold text-sm">Mobil</span>
+            <span class="text-[10px] opacity-85">Yan Ekran & Dokunmatik</span>
+          </span>
+        </button>
+      </div>
+      <div id="platform-hint" class="font-pixel text-[11px] text-amber-200/95 mb-3" style="text-shadow: 0 2px 4px rgba(0,0,0,0.9);"></div>
 
       <div class="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto">
         <button id="btn-title-play" class="title-cta px-10 py-3 text-xl sm:text-2xl font-bold tracking-wider w-full sm:w-auto cursor-pointer">
@@ -451,13 +687,15 @@
 
       <div class="flex flex-wrap items-center gap-1">
         <button id="btn-market" class="pixel-btn gold text-xs py-1 px-2">🏛️ Borsa</button>
-        <button id="btn-upgrades" class="pixel-btn purple text-xs py-1 px-2" title="Karakter Hız Geliştirme">⭐ Geliştir</button>
-        <button id="btn-infra" class="pixel-btn blue text-xs py-1 px-2" title="Toprak Altı Altyapı X-Ray (Tab)">🔌</button>
+        <button id="btn-upgrades" class="pixel-btn purple text-xs py-1 px-2 pc-only" title="Karakter Hız Geliştirme">⭐ Geliştir</button>
+        <button id="btn-infra" class="pixel-btn blue text-xs py-1 px-2 pc-only" title="Toprak Altı Altyapı X-Ray (Tab)">🔌</button>
         <button id="btn-toggle-quests" class="pixel-btn text-xs py-1 px-2" title="Görev Paneli">📋 <span id="quest-badge">0/16</span></button>
-        <button id="btn-tutorial" class="pixel-btn text-xs py-1 px-2" title="Başlangıç Rehberi">❓</button>
+        <button id="btn-tutorial" class="pixel-btn text-xs py-1 px-2 pc-only" title="Başlangıç Rehberi">❓</button>
         <button id="btn-save" class="pixel-btn green text-xs py-1 px-2" title="Kaydet">💾</button>
-        <button id="btn-mute" class="pixel-btn text-xs py-1 px-2" title="Sesi Aç/Kapat">🔊</button>
-        <button id="btn-reset" class="pixel-btn red text-xs py-1 px-2" title="Sıfırla">♻️</button>
+        <button id="btn-mute" class="pixel-btn text-xs py-1 px-2 pc-only" title="Sesi Aç/Kapat">🔊</button>
+        <button id="btn-switch-platform" class="pixel-btn blue text-xs py-1 px-2 pc-only" title="Mobil/PC Arayüzünü Değiştir">📱 Mobil</button>
+        <button id="btn-reset" class="pixel-btn red text-xs py-1 px-2 pc-only" title="Sıfırla">♻️</button>
+        <button id="btn-mobile-menu" class="pixel-btn text-xs py-1 px-2 mobile-only" title="Menü">☰</button>
       </div>
     </header>
 
@@ -469,7 +707,7 @@
     <div id="banner-wage-warn" class="hidden bg-orange-900/95 border-b-2 border-orange-300 text-orange-100 font-pixel text-xs px-3 py-1 flex items-center justify-center gap-2 z-20 shrink-0"></div>
 
     <!-- MAIN WORLD VIEWPORT -->
-    <main class="relative flex-1 w-full overflow-hidden bg-[#1e311d]">
+    <main class="relative flex-1 min-h-0 min-w-0 w-full overflow-hidden bg-[#1e311d]">
       <canvas id="game-canvas" class="w-full h-full cursor-pointer touch-none"></canvas>
 
       <!-- Zoom, Follow & Tractor Mount Controls -->
@@ -504,6 +742,56 @@
 
       <!-- Save Indicator -->
       <div id="save-indicator" class="pointer-events-none absolute bottom-2 right-2 z-10 font-pixel text-[11px] bg-black/60 border border-emerald-700/60 text-emerald-200 px-2 py-0.5 rounded-md hidden"></div>
+
+      <!-- Mobile Floating Quick Action Stack (Only in mode-mobile) -->
+      <div id="mobile-fab-stack" aria-label="Mobil Hızlı Kontroller">
+        <button id="fab-hand" class="pixel-btn blue mob-fab" title="Boş El (Sadece Yürü)">✋</button>
+        <button id="fab-mount" class="pixel-btn gold mob-fab" title="Traktöre Bin / İn">🚜</button>
+        <button id="fab-remove" class="pixel-btn red mob-fab" title="Sök / Kaldır">🗑️</button>
+        <button id="fab-zoom-in" class="pixel-btn mob-fab" title="Yakınlaştır">＋</button>
+        <button id="fab-zoom-out" class="pixel-btn mob-fab" title="Uzaklaştır">－</button>
+        <button id="fab-dpad" class="pixel-btn mob-fab" title="Yön Tuşlarını Göster/Gizle">🕹️</button>
+        <button id="fab-fullscreen" class="pixel-btn green mob-fab" title="Tam Ekran / Yan Ekran">⛶</button>
+      </div>
+
+      <!-- Optional Mobile Virtual D-Pad -->
+      <div id="mobile-dpad" class="hidden" aria-label="Dokunmatik Yön Tuşları">
+        <div></div>
+        <button type="button" class="dpad-btn" data-dx="0" data-dy="-1" aria-label="Yukarı">▲</button>
+        <div></div>
+        <button type="button" class="dpad-btn" data-dx="-1" data-dy="0" aria-label="Sol">◀</button>
+        <div class="dpad-btn opacity-45 pointer-events-none">•</div>
+        <button type="button" class="dpad-btn" data-dx="1" data-dy="0" aria-label="Sağ">▶</button>
+        <div></div>
+        <button type="button" class="dpad-btn" data-dx="0" data-dy="1" aria-label="Aşağı">▼</button>
+        <div></div>
+      </div>
+
+      <!-- Mobile Quick Drawer Menu -->
+      <div id="mobile-drawer" class="hidden fixed inset-0 z-[55] modal-backdrop flex items-center justify-center p-3">
+        <div class="pixel-wood w-full max-w-sm p-3.5 flex flex-col gap-2.5 max-h-[94dvh] overflow-y-auto thin-scroll">
+          <div class="flex items-center justify-between border-b border-amber-800 pb-1.5">
+            <h3 class="font-pixel text-amber-300 text-base font-bold">📱 Mobil Hızlı Menü</h3>
+            <button id="btn-mobile-drawer-close" class="pixel-btn red text-xs py-0.5 px-2">✕</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 text-xs">
+            <button id="mdr-market" class="pixel-btn gold py-2">🏛️ Borsa</button>
+            <button id="mdr-upgrades" class="pixel-btn purple py-2">⭐ Geliştir</button>
+            <button id="mdr-infra" class="pixel-btn blue py-2">🔌 Altyapı</button>
+            <button id="mdr-quests" class="pixel-btn py-2">📋 Görev <span id="mdr-quest-badge">0/16</span></button>
+            <button id="mdr-tutorial" class="pixel-btn py-2">❓ Rehber</button>
+            <button id="mdr-save" class="pixel-btn green py-2">💾 Kaydet</button>
+            <button id="mdr-mute" class="pixel-btn py-2">🔊 Ses: Açık</button>
+            <button id="mdr-follow" class="pixel-btn green py-2">🧑‍🌾 Takip</button>
+            <button id="mdr-home" class="pixel-btn py-2">🏠 Merkez</button>
+            <button id="mdr-map" class="pixel-btn py-2">🗺️ Harita</button>
+            <button id="mdr-fullscreen" class="pixel-btn green py-2">⛶ Yan Ekran</button>
+            <button id="mdr-switch-pc" class="pixel-btn blue py-2">💻 PC Modu</button>
+            <button id="mdr-menu" class="pixel-btn py-2">🚪 Ana Menü</button>
+            <button id="mdr-reset" class="pixel-btn red py-2">♻️ Sıfırla</button>
+          </div>
+        </div>
+      </div>
     </main>
 
     <!-- BOTTOM CATEGORIZED HOTBAR -->
@@ -514,6 +802,7 @@
           <button class="pixel-btn cat-btn text-[11px] sm:text-xs" data-cat="seeds">🌱 Tohum & Gübre</button>
           <button class="pixel-btn cat-btn text-[11px] sm:text-xs" data-cat="energy">⚡ Enerji</button>
           <button class="pixel-btn cat-btn text-[11px] sm:text-xs" data-cat="water">💧 Sulama & Boru</button>
+          <button id="btn-quick-hand" class="pixel-btn blue text-[11px] sm:text-xs" title="Boş El — Sadece karakteri yürüt (H / 0)">✋ Boş El (H)</button>
           <button id="btn-quick-remove" class="pixel-btn red text-[11px] sm:text-xs" title="Sök / Kaldır (X)">🗑️ Sök (X)</button>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
@@ -742,6 +1031,19 @@
   <!-- TOAST NOTIFICATION STACK -->
   <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-[80] flex flex-col items-center gap-1.5 pointer-events-none w-full max-w-md px-3"></div>
 
+  <!-- MOBILE LANDSCAPE ROTATE PROMPT OVERLAY -->
+  <div id="rotate-overlay" class="hidden fixed inset-0 z-[95] bg-[#0b1b12]/96 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center gap-4">
+    <div class="text-6xl animate-bounce">📱</div>
+    <h2 class="font-pixel text-2xl text-amber-300 font-bold">Yan Ekran Önerilir!</h2>
+    <p class="font-pixel text-sm text-emerald-100 max-w-xs leading-relaxed">
+      Agrotech Farm mobil modda en iyi <b>yatay (yan ekran)</b> görünümde oynanır. Lütfen telefonunu yan çevir.
+    </p>
+    <div class="flex flex-col sm:flex-row gap-2 w-full max-w-xs">
+      <button id="btn-rotate-landscape" class="pixel-btn green text-sm py-2.5 flex-1">⛶ Yan Ekran & Tam Ekran</button>
+      <button id="btn-rotate-dismiss" class="pixel-btn text-sm py-2.5 flex-1">Yine de devam et</button>
+    </div>
+  </div>
+
   <script>
     'use strict';
 
@@ -749,6 +1051,7 @@
     // 1. CONSTANTS, DATA TABLES, DIFFICULTY & BALANCING
     // =========================================================================
     const SAVE_KEY = 'agrotech_farm_v7_save';
+    const PLATFORM_KEY = 'agrotech_farm_platform';
     const LEGACY_KEYS = ['agrotech_farm_v6_save', 'agrotech_farm_v5_save'];
     const COLS = 54;
     const ROWS = 34;
@@ -832,6 +1135,7 @@
     };
 
     const TOOLS = [
+      { id: 'hand',       cat: 'farm',   icon: '✋', name: 'Boş El',        price: 0,    desc: 'Sadece karakteri (veya traktörü) yürütür; hiçbir iş yapmaz, ekin/yapı bozmaz.' },
       { id: 'hoe',        cat: 'farm',   icon: '⛏️', name: 'Çapa',          price: 0,    desc: 'Ham toprağı veya hasat anızını işler.' },
       { id: 'water',      cat: 'farm',   icon: '💧', name: 'Sulama',        price: 0,    desc: 'İşlenmiş toprağı sulama kabıyla sular.' },
       { id: 'harvest',    cat: 'farm',   icon: '🧺', name: 'Hasat',         price: 0,    desc: 'Olgunlaşmış (%100) ekinleri orakla hasat eder (toprak anıza döner).' },
@@ -961,12 +1265,6 @@
     ];
 
     // Turkish possessive helper for personal farmhouse sign
-    function escapeHTML(value) {
-      return String(value ?? '').replace(/[&<>\"']/g, ch => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;'
-      })[ch]);
-    }
-
     function turkishPossessive(rawName) {
       const name = (rawName || 'Çiftçi').trim();
       const upper = name.toLocaleUpperCase('tr-TR');
@@ -1186,9 +1484,23 @@
       follow: true, dragging: false, lastX: 0, lastY: 0, moved: 0
     };
     const keys = {};
+
+    function detectInitialPlatform() {
+      const saved = safeGetStorage(PLATFORM_KEY);
+      if (saved === 'pc' || saved === 'mobile') return saved;
+      const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      const uaMob = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+      return (coarse || uaMob) ? 'mobile' : 'pc';
+    }
+
     const fx = {
       titleActive: true, anim: 0, lastFrame: 0,
-      hoverTile: null, particles: [], floats: [], cowIdx: 0, autoSaveTimer: 0
+      hoverTile: null, particles: [], floats: [], ripples: [], cowIdx: 0, autoSaveTimer: 0,
+      platform: detectInitialPlatform(),
+      rotateDismissed: false,
+      lastTouchTime: 0,
+      dpadDir: { x: 0, y: 0 },
+      dpadVisible: false
     };
 
     let state = null;
@@ -1748,19 +2060,11 @@
 
     function createInitialState(diffId = 'medium', appearance = null) {
       const diff = DIFFICULTIES[diffId] || DIFFICULTIES.medium;
-      // Never trust imported save data for character HTML/CSS values.
-      const safeApp = appearance && typeof appearance === 'object' ? appearance : {};
-      const allowedName = String(safeApp.name || 'Çiftçi')
-        .replace(/[^\\p{L}\\p{N} _-]/gu, '').trim().slice(0, 16) || 'Çiftçi';
-      const app = {
-        name: allowedName,
-        gender: safeApp.gender === 'f' ? 'f' : 'm',
-        skin: SKIN_TONES.includes(safeApp.skin) ? safeApp.skin : SKIN_TONES[1],
-        hair: HAIR_COLORS.includes(safeApp.hair) ? safeApp.hair : HAIR_COLORS[0],
-        shirt: SHIRT_COLORS.includes(safeApp.shirt) ? safeApp.shirt : SHIRT_COLORS[0],
-        pants: PANTS_COLORS.includes(safeApp.pants) ? safeApp.pants : PANTS_COLORS[0],
-        hatStyle: HAT_STYLES.some(x => x.id === safeApp.hatStyle) ? safeApp.hatStyle : 'straw',
-        hatColor: HAT_COLORS.includes(safeApp.hatColor) ? safeApp.hatColor : HAT_COLORS[0]
+      const app = appearance || {
+        name: 'Çiftçi', gender: 'm',
+        skin: SKIN_TONES[1], hair: HAIR_COLORS[1],
+        shirt: SHIRT_COLORS[0], pants: PANTS_COLORS[0],
+        hatStyle: 'straw', hatColor: HAT_COLORS[0]
       };
       const prices = {}, history = {}, warehouse = {};
       Object.keys(CROPS).forEach(k => {
@@ -1955,7 +2259,7 @@
           if (raw.market.prices[k]) fresh.market.prices[k] = Math.max(10, Number(raw.market.prices[k]));
           if (Array.isArray(raw.market.history && raw.market.history[k])) fresh.market.history[k] = raw.market.history[k].slice(-10);
         });
-        if (typeof raw.market.trendText === 'string') fresh.market.trendText = raw.market.trendText.slice(0, 160);
+        if (raw.market.trendText) fresh.market.trendText = raw.market.trendText;
       }
 
       // Restore 4-tier tractors (with legacy v5/v6 tr1/tr2 migration)
@@ -2005,19 +2309,9 @@
         if (mk && fresh.tractors[mk] && fresh.tractors[mk].owned) fresh.player.mountedTractor = mk;
       }
 
-      // Copy only known quest IDs and numeric counters; avoids unsafe object assignment.
-      if (raw.claimedQuests && typeof raw.claimedQuests === 'object') {
-        QUESTS.forEach(q => { fresh.claimedQuests[q.id] = raw.claimedQuests[q.id] === true; });
-      }
-      const copySafeCounters = (source, target) => {
-        if (!source || typeof source !== 'object' || Array.isArray(source)) return;
-        Object.keys(target).forEach(k => {
-          const n = Number(source[k]);
-          target[k] = Number.isFinite(n) ? Math.max(0, Math.min(1000000000, n)) : target[k];
-        });
-      };
-      copySafeCounters(raw.today, fresh.today);
-      copySafeCounters(raw.stats, fresh.stats);
+      if (raw.claimedQuests) fresh.claimedQuests = raw.claimedQuests;
+      if (raw.today) Object.assign(fresh.today, raw.today);
+      if (raw.stats) Object.assign(fresh.stats, raw.stats);
       fresh.lastSavedAt = raw.lastSavedAt || Date.now();
 
       // Clear starter tiles before loading saved tiles
@@ -2027,11 +2321,9 @@
         fresh.grid[9][10].type = 'untilled'; fresh.grid[9][10].crop = null; fresh.grid[9][10].watered = 0;
         fresh.grid[9][11].type = 'untilled'; fresh.grid[9][11].watered = 0;
         fresh.grid[9][12].type = 'untilled'; fresh.grid[9][12].watered = 0;
-        for (const rec of raw.tiles.slice(0, ROWS * COLS)) {
-          if (!rec || typeof rec !== 'object') continue;
-          const rr = Number(rec.r), cc = Number(rec.c);
-          if (!Number.isInteger(rr) || !Number.isInteger(cc) || rr < 0 || rr >= ROWS || cc < 0 || cc >= COLS) continue;
-          const t = fresh.grid[rr][cc];
+        for (const rec of raw.tiles) {
+          if (rec.r < 0 || rec.r >= ROWS || rec.c < 0 || rec.c >= COLS) continue;
+          const t = fresh.grid[rec.r][rec.c];
           if (t.structureId) continue;
           if (rec.ty === 'tilled' || rec.ty === 'stubble') t.type = rec.ty;
           if (rec.w) t.watered = Math.max(0, Math.min(100, Number(rec.w)));
@@ -2100,12 +2392,6 @@
     }
 
     function importSaveJSON(file) {
-      if (!file || !file.name || !/\\.json$/i.test(file.name)) {
-        SFX.err(); showToast('⚠️ Lütfen geçerli bir .JSON yedek dosyası seç.'); return;
-      }
-      if (file.size > 2 * 1024 * 1024) {
-        SFX.err(); showToast('⚠️ Yedek dosyası çok büyük (en fazla 2 MB).'); return;
-      }
       const reader = new FileReader();
       reader.onload = () => {
         try {
@@ -2405,7 +2691,7 @@
     function applyTool(t) {
       if (!t || !state) return;
 
-      // Building interactions work anytime (even mounted? Let player click structures directly!)
+      // Building interactions work anytime
       if (t.structureId === 'house') { SFX.click(); openHouseModal(); return; }
       if (t.structureId === 'market') { SFX.click(); openMarketModal('borsa'); return; }
       if (t.structureId === 'garage') { SFX.click(); openMarketModal('tractors'); return; }
@@ -2416,19 +2702,38 @@
         return;
       }
 
+      // Locked parcel stage purchase click
+      if (t.parcelId >= 0 && !isTileUnlocked(t)) {
+        const p = PARCELS[t.parcelId];
+        const nextSt = (state.parcelStages[p.id] || 0) + 1;
+        openParcelConfirm(p.id, nextSt);
+        return;
+      }
+
+      const tool = state.selectedTool;
+      spawnRipple(t.c, t.r, tool === 'hand' ? '#38bdf8' : (tool === 'remove' ? '#f87171' : '#fef08a'));
+
+      // Empty Hand Tool: strictly walk character (or drive mounted tractor) without performing work!
+      if (tool === 'hand') {
+        SFX.click();
+        if (state.player.mountedTractor) {
+          const mtr = state.tractors[state.player.mountedTractor];
+          if (mtr && mtr.owned) {
+            mtr.manualTarget = { c: t.c, r: t.r, arrived: false, progress: 0, walkOnly: true };
+          }
+          return;
+        }
+        assignPlayerTask({ type: 'walk', label: '🚶 Yürüyor', c: t.c, r: t.r, duration: 0 });
+        return;
+      }
+
       // If mounted on a tractor, clicking drives & works that tile!
       if (state.player.mountedTractor) {
         const mk = state.player.mountedTractor;
         const mtr = state.tractors[mk];
         if (!mtr || !mtr.owned) { state.player.mountedTractor = null; renderTractorControlBar(); return; }
-        if (t.parcelId >= 0 && !isTileUnlocked(t)) {
-          const p = PARCELS[t.parcelId];
-          const nextSt = (state.parcelStages[p.id] || 0) + 1;
-          openParcelConfirm(p.id, nextSt);
-          return;
-        }
         SFX.click();
-        mtr.manualTarget = { c: t.c, r: t.r, arrived: false, progress: 0 };
+        mtr.manualTarget = { c: t.c, r: t.r, arrived: false, progress: 0, walkOnly: false };
         return;
       }
 
@@ -2441,20 +2746,11 @@
         return;
       }
 
-      // Locked parcel stage purchase click
-      if (t.parcelId >= 0 && !isTileUnlocked(t)) {
-        const p = PARCELS[t.parcelId];
-        const nextSt = (state.parcelStages[p.id] || 0) + 1;
-        openParcelConfirm(p.id, nextSt);
-        return;
-      }
-
       if (state.player.task) {
         showToast('⏳ Çiftçi şu an meşgul! Mevcut işi iptal etmek için Esc veya ✕ İptal.');
         return;
       }
 
-      const tool = state.selectedTool;
       const toolDef = TOOLS.find(x => x.id === tool) || TOOLS[0];
 
       if (tool === 'hoe') {
@@ -2640,7 +2936,8 @@
       const dx = destX - p.x, dy = destY - p.y;
       const dist = Math.hypot(dx, dy);
       if (!task.arrived) {
-        if (dist > (task.type === 'board_tractor' ? 0.9 : 0.65)) {
+        const stopDist = task.type === 'board_tractor' ? 0.9 : (task.type === 'walk' ? 0.18 : 0.65);
+        if (dist > stopDist) {
           const spd = 4.6;
           p.x = Math.max(1.0, Math.min(COLS - 1.0, p.x + (dx / dist) * Math.min(dist, spd * dt)));
           p.y = Math.max(1.8, Math.min(ROWS - 1.0, p.y + (dy / dist) * Math.min(dist, spd * dt)));
@@ -2822,6 +3119,10 @@
             tr.anim += dt * 1.8;
           } else {
             mt.arrived = true;
+            if (mt.walkOnly) {
+              tr.manualTarget = null;
+              return;
+            }
             const ox = Math.floor((def.swathW - 1) / 2), oy = Math.floor((def.swathH - 1) / 2);
             const swathTiles = [];
             let anyJob = false;
@@ -3038,7 +3339,36 @@
       if (keys['KeyD'] || keys['ArrowRight']) { cam.x += panSpd * dt; panned = true; }
       if (panned && cam.follow) setCamFollow(false);
 
-      // Update player (walks even when paused? Let player walk/board smoothly, work only when speed>0)
+      // Mobile virtual D-Pad direct walking / driving
+      const hasOpenModal = Array.from(document.querySelectorAll('.modal-backdrop')).some(el => !el.classList.contains('hidden')) ||
+        !document.getElementById('mobile-drawer').classList.contains('hidden');
+      if (!hasOpenModal && (fx.dpadDir.x !== 0 || fx.dpadDir.y !== 0) && state.player) {
+        const len = Math.hypot(fx.dpadDir.x, fx.dpadDir.y) || 1;
+        const nx = fx.dpadDir.x / len, ny = fx.dpadDir.y / len;
+        if (state.player.mountedTractor) {
+          const tr = state.tractors[state.player.mountedTractor];
+          if (tr && tr.owned) {
+            const def = TRACTOR_DEFS[state.player.mountedTractor];
+            const garageBoost = state.water.garagePowered ? 1.20 : 1.0;
+            const driveSpd = def.speed * 1.15 * garageBoost;
+            tr.manualTarget = null;
+            tr.x = Math.max(1.0, Math.min(COLS - 1.0, tr.x + nx * driveSpd * dt));
+            tr.y = Math.max(1.5, Math.min(ROWS - 1.0, tr.y + ny * driveSpd * dt));
+            if (Math.abs(nx) > 0.05) tr.dir = nx > 0 ? 1 : -1;
+            tr.anim += dt * 1.8;
+            state.player.x = tr.x; state.player.y = tr.y; state.player.dir = tr.dir;
+          }
+        } else {
+          const p = state.player;
+          p.task = null;
+          p.x = Math.max(1.0, Math.min(COLS - 1.0, p.x + nx * 4.6 * dt));
+          p.y = Math.max(1.8, Math.min(ROWS - 1.0, p.y + ny * 4.6 * dt));
+          if (Math.abs(nx) > 0.05) p.dir = nx > 0 ? 1 : -1;
+          p.anim += dt;
+        }
+      }
+
+      // Update player
       updatePlayer(dt);
 
       // Smooth follow camera
@@ -3050,7 +3380,7 @@
       }
       clampCamera();
 
-      // Update particles & floating labels
+      // Update particles, floating labels & tap ripples
       for (let i = fx.particles.length - 1; i >= 0; i--) {
         const pt = fx.particles[i];
         pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 40 * dt; pt.life -= dt;
@@ -3060,6 +3390,11 @@
         const fl = fx.floats[i];
         fl.y -= 24 * dt; fl.life -= dt;
         if (fl.life <= 0) fx.floats.splice(i, 1);
+      }
+      for (let i = fx.ripples.length - 1; i >= 0; i--) {
+        const rp = fx.ripples[i];
+        rp.r += 44 * dt; rp.life -= dt;
+        if (rp.life <= 0) fx.ripples.splice(i, 1);
       }
 
       // Pause stops world clock, crops, irrigation, tractors & workers
@@ -3148,21 +3483,27 @@
       fx.floats.push({ x: c * BASE_TILE + 16, y: r * BASE_TILE + 6, text, color, life: 1.35 });
     }
 
-    // =========================================================================
-    // 11. WORLD RENDERING (BUILDINGS, CABLES, PIPES, CROPS, FARMER, TRACTORS)
-    // =========================================================================
+    function spawnRipple(c, r, color = '#fef08a') {
+      fx.ripples.push({ x: c * BASE_TILE + 16, y: r * BASE_TILE + 16, color, r: 4, life: 0.42, maxLife: 0.42 });
+    }
+
     function drawPipeAt(c, r, t, xray) {
       const x = c * BASE_TILE, y = r * BASE_TILE;
-      const col = t.netWatered ? '#0ea5e9' : '#475569';
-      const hi  = t.netWatered ? '#7dd3fc' : '#94a3b8';
-      const alpha = xray ? 0.96 : (t.type === 'tilled' ? 0.40 : 0.78);
+      const col = t.netWatered ? '#0ea5e9' : '#334155';
+      const hi = t.netWatered ? '#7dd3fc' : '#64748b';
+      const alpha = xray ? 0.95 : (t.type === 'tilled' ? 0.35 : 0.78);
       ctx.save(); ctx.globalAlpha = alpha;
       const conn = (nc, nr) => nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && isWaterNode(state.grid[nr][nc]);
-      px(ctx, x + 12, y + 12, 8, 8, col); px(ctx, x + 13, y + 13, 6, 3, hi);
-      if (conn(c, r - 1)) { px(ctx, x + 12, y, 8, 13, col); px(ctx, x + 13, y, 2, 13, hi); }
-      if (conn(c, r + 1)) { px(ctx, x + 12, y + 19, 8, 13, col); px(ctx, x + 13, y + 19, 2, 13, hi); }
-      if (conn(c - 1, r)) { px(ctx, x, y + 12, 13, 8, col); px(ctx, x, y + 13, 13, 2, hi); }
-      if (conn(c + 1, r)) { px(ctx, x + 19, y + 12, 13, 8, col); px(ctx, x + 19, y + 13, 13, 2, hi); }
+      px(ctx, x + 12, y + 12, 8, 8, '#0f172a');
+      px(ctx, x + 13, y + 13, 6, 6, col);
+      if (conn(c, r - 1)) { px(ctx, x + 13, y, 6, 14, col); px(ctx, x + 15, y, 2, 14, hi); }
+      if (conn(c, r + 1)) { px(ctx, x + 13, y + 18, 6, 14, col); px(ctx, x + 15, y + 18, 2, 14, hi); }
+      if (conn(c - 1, r)) { px(ctx, x, y + 13, 14, 6, col); px(ctx, x, y + 15, 14, 2, hi); }
+      if (conn(c + 1, r)) { px(ctx, x + 18, y + 13, 14, 6, col); px(ctx, x + 18, y + 15, 14, 2, hi); }
+      if (t.netWatered) {
+        const flow = (fx.anim * 20 + (c + r) * 6) % 16;
+        px(ctx, x + 14, y + 14 + (flow % 4) - 2, 3, 3, '#e0f2fe');
+      }
       ctx.restore();
     }
 
@@ -3579,24 +3920,64 @@
         let held = null, lv = 0, swinging = false;
         if (task && task.arrived) {
           swinging = true;
-          if (task.type === 'hoe') { held = 'hoe'; lv = state.playerUpgrades.hoe; }
-          else if (task.type === 'water') { held = 'water'; lv = state.playerUpgrades.water; }
-          else if (task.type === 'harvest') { held = 'harvest'; lv = state.playerUpgrades.harvest; }
-          else if (task.type === 'remove') { held = 'remove'; lv = state.playerUpgrades.build; }
-          else if (task.type.startsWith('build_')) { held = 'build'; lv = state.playerUpgrades.build; }
+          if (task.type === 'hoe') { held = 'hoe'; lv = state.playerUpgrades.hoe || 0; }
+          else if (task.type === 'water') { held = 'water'; lv = state.playerUpgrades.water || 0; }
+          else if (task.type === 'harvest') { held = 'harvest'; lv = state.playerUpgrades.harvest || 0; }
+          else if (task.type === 'remove') { held = 'remove'; lv = state.playerUpgrades.build || 0; }
+          else if (task.type && task.type.startsWith('build_')) { held = 'build'; lv = state.playerUpgrades.build || 0; }
+        } else if (state.selectedTool === 'hoe') { held = 'hoe'; lv = state.playerUpgrades.hoe || 0; }
+        else if (state.selectedTool === 'water') { held = 'water'; lv = state.playerUpgrades.water || 0; }
+        else if (state.selectedTool === 'harvest') { held = 'harvest'; lv = state.playerUpgrades.harvest || 0; }
+        else if (state.selectedTool === 'remove') { held = 'remove'; lv = state.playerUpgrades.build || 0; }
+        else if (state.selectedTool === 'cable' || state.selectedTool === 'pipe' || BUILDINGS[state.selectedTool]) { held = 'build'; lv = state.playerUpgrades.build || 0; }
+
+        if (task && !task.arrived) {
+          const tx = task.c * BASE_TILE + 16, ty = task.r * BASE_TILE + 16;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(254,240,138,0.55)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(p.x * BASE_TILE, p.y * BASE_TILE);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+          ctx.restore();
         }
+
         drawFarmerSprite(ctx, p.appearance, p.x * BASE_TILE, p.y * BASE_TILE, 1.0, p.dir, p.anim, held, lv, swinging);
+
+        const pName = (p.appearance && p.appearance.name) ? p.appearance.name : 'Çiftçi';
+        ctx.font = 'bold 10px "Pixelify Sans", monospace';
+        ctx.textAlign = 'center';
+        const nw = ctx.measureText(pName).width + 8;
+        px(ctx, p.x * BASE_TILE - nw / 2, p.y * BASE_TILE - 34, nw, 12, 'rgba(0,0,0,0.6)');
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillText(pName, p.x * BASE_TILE, p.y * BASE_TILE - 25);
+        ctx.textAlign = 'left';
+
         if (task && task.arrived && task.duration > 0) {
           const pct = Math.max(0, Math.min(1, task.progress / task.duration));
-          px(ctx, p.x * BASE_TILE - 18, p.y * BASE_TILE - 30, 36, 6, '#0f172a');
-          px(ctx, p.x * BASE_TILE - 17, p.y * BASE_TILE - 29, 34 * pct, 4, '#34d399');
+          const rem = Math.max(0, task.duration - task.progress).toFixed(1);
+          px(ctx, p.x * BASE_TILE - 20, p.y * BASE_TILE - 46, 40, 7, '#0f172a');
+          px(ctx, p.x * BASE_TILE - 19, p.y * BASE_TILE - 45, 38 * pct, 5, task.type === 'remove' ? '#f87171' : '#34d399');
+          ctx.font = 'bold 9px "Pixelify Sans", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#fef08a';
+          ctx.fillText(`${rem}s`, p.x * BASE_TILE, p.y * BASE_TILE - 49);
+          ctx.textAlign = 'left';
         }
       }
 
-      // 10) Hover Preview (Mounted Tractor Swath OR Wireless Range OR 3x3 Sprinkler)
-      if (fx.hoverTile) {
+      // 10) Hover Preview (PC only, hidden on mobile to keep screen crisp)
+      if (fx.hoverTile && fx.platform !== 'mobile') {
         const ht = fx.hoverTile;
-        if (state.player && state.player.mountedTractor) {
+        if (state.selectedTool === 'hand') {
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 3]);
+          ctx.strokeRect(ht.c * BASE_TILE + 2, ht.r * BASE_TILE + 2, BASE_TILE - 4, BASE_TILE - 4);
+          ctx.setLineDash([]);
+        } else if (state.player && state.player.mountedTractor) {
           const mk = state.player.mountedTractor;
           const mtr = state.tractors[mk];
           const def = TRACTOR_DEFS[mk];
@@ -3631,7 +4012,17 @@
         }
       }
 
-      // 11) Particles & Floats
+      // 11) Tap Ripples, Particles & Floats
+      fx.ripples.forEach(rp => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, rp.life / rp.maxLife);
+        ctx.strokeStyle = rp.color;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
       fx.particles.forEach(pt => px(ctx, pt.x, pt.y, pt.size, pt.size, pt.color));
       fx.floats.forEach(fl => {
         ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, fl.life));
@@ -3651,7 +4042,8 @@
       if (state.weather === 'rainy') {
         ctx.strokeStyle = 'rgba(186,230,253,0.45)'; ctx.lineWidth = 1.5;
         ctx.beginPath();
-        for (let i = 0; i < 45; i++) {
+        const drops = fx.platform === 'mobile' ? 24 : 45;
+        for (let i = 0; i < drops; i++) {
           const rx = ((i * 97 + fx.anim * 320) % w);
           const ry = ((i * 73 + fx.anim * 640) % h);
           ctx.moveTo(rx, ry); ctx.lineTo(rx - 6, ry + 16);
@@ -3696,26 +4088,40 @@
       const pill = document.getElementById('player-status-pill');
       const cancelBtn = document.getElementById('btn-cancel-task');
       const mountBtn = document.getElementById('btn-mount-tractor');
+      const fabMount = document.getElementById('fab-mount');
       if (state.player.mountedTractor) {
         const mk = state.player.mountedTractor;
         const mtr = state.tractors[mk];
         const def = TRACTOR_DEFS[mk];
-        const mLabel = mtr && mtr.mode === 'plant' ? `🌱 Ekici: ${getTractorCropLabel(mtr)}` : '⚒️ Pulluk';
-        mountBtn.textContent = '🚶 İn (F)';
+        const mLabel = state.selectedTool === 'hand'
+          ? '✋ Sürüş'
+          : (mtr && mtr.mode === 'plant' ? `🌱 Ekici: ${getTractorCropLabel(mtr)}` : '⚒️ Pulluk');
+        mountBtn.textContent = fx.platform === 'mobile' ? '🚶 İn' : '🚶 İn (F)';
         mountBtn.classList.remove('blue'); mountBtn.classList.add('gold');
+        if (fabMount) { fabMount.textContent = '🚶'; fabMount.classList.add('active'); }
         pill.textContent = `🚜 ${def.name} • ${mLabel}${state.speed === 0 ? ' ⏸' : ''}`;
         cancelBtn.classList.add('hidden');
       } else {
-        mountBtn.textContent = '🚜 Bin (F)';
+        mountBtn.textContent = fx.platform === 'mobile' ? '🚜 Bin' : '🚜 Bin (F)';
         mountBtn.classList.add('blue'); mountBtn.classList.remove('gold');
+        if (fabMount) { fabMount.textContent = '🚜'; fabMount.classList.remove('active'); }
         if (state.player.task) {
           pill.textContent = `${state.player.task.label}${state.player.task.arrived ? ' ...' : ' →'}`;
           cancelBtn.classList.remove('hidden');
         } else {
-          pill.textContent = '🧑‍🌾 Hazır';
+          pill.textContent = state.selectedTool === 'hand' ? '✋ Boş El' : '🧑‍🌾 Hazır';
           cancelBtn.classList.add('hidden');
         }
       }
+      const mdrMute = document.getElementById('mdr-mute');
+      if (mdrMute) mdrMute.textContent = SFX.muted ? '🔇 Ses: Kapalı' : '🔊 Ses: Açık';
+      const mdrInfra = document.getElementById('mdr-infra');
+      if (mdrInfra) mdrInfra.classList.toggle('active', !!state.infraOverlay);
+      const mdrFollow = document.getElementById('mdr-follow');
+      if (mdrFollow) mdrFollow.classList.toggle('green', !!cam.follow);
+      const mdrQB = document.getElementById('mdr-quest-badge');
+      const qb = document.getElementById('quest-badge');
+      if (mdrQB && qb) mdrQB.textContent = qb.textContent;
     }
 
     function renderTractorControlBar() {
@@ -3804,18 +4210,24 @@
         desc.textContent = `${td.icon} ${td.name}${extra} — ${td.desc}`;
       }
       document.getElementById('btn-quick-remove').classList.toggle('active', id === 'remove');
+      const handBtn = document.getElementById('btn-quick-hand');
+      if (handBtn) handBtn.classList.toggle('active', id === 'hand');
+      const fabHand = document.getElementById('fab-hand');
+      if (fabHand) fabHand.classList.toggle('active', id === 'hand');
+      const fabRem = document.getElementById('fab-remove');
+      if (fabRem) fabRem.classList.toggle('active', id === 'remove');
       buildHotbar();
     }
 
     function updateTooltip(clientX, clientY) {
       const el = document.getElementById('tooltip');
-      if (!el || !fx.hoverTile || window.innerWidth < 768) { el && el.classList.add('hidden'); return; }
+      if (!el || fx.platform === 'mobile' || !fx.hoverTile || window.innerWidth < 768) { el && el.classList.add('hidden'); return; }
       const t = fx.hoverTile;
       const lines = [];
-      if (t.structureId === 'house') lines.push(`🏡 <b>${turkishPossessive(state.player.appearance.name)}</b> (Tıkla: Uyu / Özelleştir)`);
-      else if (t.structureId === 'market') lines.push('🏛️ <b>Agrotech Borsa & Market</b>');
-      else if (t.structureId === 'garage') lines.push(`🚜 <b>GARAJ</b> • ${state.water.garagePowered ? '🟢 +%20 Hız Aktif' : '🔌 Kablo bağla (+%20 hız)'}`);
-      else if (t.structureId === 'well') lines.push(`💧 <b>Ana Su Kuyusu</b> • ${state.water.mainWellPowered ? '🟢 4.0 Bar' : '🔴 Enerji Kablosu Gerekli'}`);
+      if (t.structureId === 'house') lines.push(`🏡 <b>${turkishPossessive(state.player.appearance.name)}</b> (Uyu / Görünüm / Geliştir)`);
+      else if (t.structureId === 'market') lines.push('🏛️ <b>Borsa & Market Salonu</b> (Tıkla & Aç)');
+      else if (t.structureId === 'garage') lines.push(`🚜 <b>GARAJ</b> (${state.water.garagePowered ? '🟢 +%20 Hız Aktif' : '⚡ Kablo bekleniyor'})`);
+      else if (t.structureId === 'well') lines.push(`💧 <b>Ana Su Kuyusu</b> (${state.water.mainWellPowered ? '🟢 4.0 Bar Aktif' : '⚡ Sağdaki GES\'ten kablo çek!'})`);
       else if (t.parcelId >= 0 && !isTileUnlocked(t)) {
         const p = PARCELS[t.parcelId];
         const nextSt = (state.parcelStages[p.id] || 0) + 1;
@@ -3899,14 +4311,377 @@
     }
 
     // =========================================================================
-    // 13. MODALS: MARKET (6 TABS), CHAR CUSTOMIZER, TUTORIAL, PARCEL, HOUSE
+    // 14. PLATFORM MODE (PC / MOBIL), INPUT, EXACT HIT-TEST & MAIN LOOP
     // =========================================================================
-    function renderSparklineSVG(arr, color = '#34d399') {
-      if (!arr || arr.length < 2) return '';
-      const min = Math.min(...arr) * 0.92, max = Math.max(...arr) * 1.08;
+    function applyPlatformMode(mode, persist = true) {
+      fx.platform = (mode === 'mobile') ? 'mobile' : 'pc';
+      if (persist) safeSetStorage(PLATFORM_KEY, fx.platform);
+      const isMob = fx.platform === 'mobile';
+      document.body.classList.toggle('mode-mobile', isMob);
+
+      const pcBtn = document.getElementById('btn-platform-pc');
+      const mobBtn = document.getElementById('btn-platform-mobile');
+      if (pcBtn) pcBtn.classList.toggle('selected', !isMob);
+      if (mobBtn) mobBtn.classList.toggle('selected', isMob);
+
+      const hint = document.getElementById('platform-hint');
+      if (hint) {
+        hint.textContent = isMob
+          ? '📱 Mobil Mod: Yan ekran, dokunmatik yakınlaştırma, tam hassasiyetli tıklama ve hızlı menü aktif.'
+          : '💻 PC Modu: Fare, klavye kısayolları ve tam masaüstü HUD aktif.';
+      }
+
+      const handBtn = document.getElementById('btn-quick-hand');
+      if (handBtn) handBtn.textContent = isMob ? '✋ Boş El' : '✋ Boş El (H)';
+      const remBtn = document.getElementById('btn-quick-remove');
+      if (remBtn) remBtn.textContent = isMob ? '🗑️ Sök' : '🗑️ Sök (X)';
+
+      if (!isMob) {
+        fx.dpadDir = { x: 0, y: 0 };
+        fx.dpadVisible = false;
+        const dpad = document.getElementById('mobile-dpad');
+        if (dpad) dpad.classList.add('hidden');
+        closeModal('mobile-drawer');
+      } else {
+        const mm = document.getElementById('minimap-wrap');
+        if (mm && !fx.titleActive) mm.classList.add('hidden');
+      }
+
+      if (fx.platform === 'mobile') {
+        fx.hoverTile = null;
+        const tip = document.getElementById('tooltip');
+        if (tip) tip.classList.add('hidden');
+      }
+
+      resizeCanvas();
+      requestAnimationFrame(() => resizeCanvas());
+      setTimeout(resizeCanvas, 200);
+      updateRotateOverlay();
+      if (state) {
+        renderTractorControlBar();
+        updateHUD();
+      }
+    }
+
+    function tryEnterLandscapeFullscreen() {
+      try {
+        const el = document.documentElement;
+        const fsReq = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+        if (fsReq && !document.fullscreenElement && !document.webkitFullscreenElement) {
+          const p = fsReq.call(el);
+          if (p && typeof p.then === 'function') {
+            p.then(() => {
+              try {
+                if (screen.orientation && typeof screen.orientation.lock === 'function') {
+                  screen.orientation.lock('landscape').catch(() => {});
+                }
+              } catch (e) {}
+            }).catch(() => {});
+          }
+        } else if (screen.orientation && typeof screen.orientation.lock === 'function') {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
+      } catch (e) {}
+      setTimeout(resizeCanvas, 160);
+      setTimeout(resizeCanvas, 420);
+    }
+
+    function updateRotateOverlay() {
+      const ov = document.getElementById('rotate-overlay');
+      if (!ov) return;
+      const isPortrait = window.innerHeight > window.innerWidth && window.innerWidth < 900;
+      const shouldShow = fx.platform === 'mobile' && !fx.rotateDismissed && isPortrait;
+      ov.classList.toggle('hidden', !shouldShow);
+    }
+
+    function resizeCanvas() {
+      const parent = canvas.parentElement;
+      if (parent) {
+        // Match internal canvas resolution 1:1 to exact rendered CSS box (fixes mobile tap offsets!)
+        const rect = parent.getBoundingClientRect();
+        const w = Math.max(1, Math.round(rect.width));
+        const h = Math.max(1, Math.round(rect.height));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+      }
+      const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+      const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      titleCanvas.width = Math.max(1, Math.round(vw));
+      titleCanvas.height = Math.max(1, Math.round(vh));
+      clampCamera();
+      updateRotateOverlay();
+    }
+
+    function screenToTile(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return null;
+      // Convert CSS pixels to exact canvas buffer pixels, then invert render()'s rounded camera transform
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const bufX = (clientX - rect.left) * scaleX;
+      const bufY = (clientY - rect.top) * scaleY;
+      const worldX = bufX / cam.zoom + Math.round(cam.x);
+      const worldY = bufY / cam.zoom + Math.round(cam.y);
+      const c = Math.floor(worldX / BASE_TILE);
+      const r = Math.floor(worldY / BASE_TILE);
+      return (c >= 0 && c < COLS && r >= 0 && r < ROWS) ? state.grid[r][c] : null;
+    }
+
+    function setCamFollow(on) {
+      cam.follow = on;
+      const b = document.getElementById('btn-cam-follow');
+      if (b) { b.textContent = on ? '🧑‍🌾 Takip' : '🖐️ Serbest'; b.classList.toggle('green', on); }
+      const mb = document.getElementById('mdr-follow');
+      if (mb) { mb.textContent = on ? '🧑‍🌾 Takip: Açık' : '🖐️ Takip: Kapalı'; mb.classList.toggle('green', on); }
+    }
+
+    function setZoom(z) {
+      cam.zoom = Math.max(0.55, Math.min(1.85, z));
+      document.querySelectorAll('.zoom-btn').forEach(b => b.classList.toggle('active', Math.abs(parseFloat(b.dataset.zoom) - cam.zoom) < 0.05));
+      clampCamera();
+    }
+
+    // Mouse controls (ignore synthetic mouse events triggered right after touch!)
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+    canvas.addEventListener('mousedown', e => {
+      if (Date.now() - fx.lastTouchTime < 750) return;
+      cam.dragging = true; cam.moved = e.button === 2 || keys['Space'] ? 99 : 0;
+      cam.lastX = e.clientX; cam.lastY = e.clientY;
+    });
+    window.addEventListener('mousemove', e => {
+      if (Date.now() - fx.lastTouchTime < 750) return;
+      if (cam.dragging) {
+        const dx = e.clientX - cam.lastX, dy = e.clientY - cam.lastY;
+        cam.moved += Math.hypot(dx, dy);
+        if (cam.moved >= 8) { if (cam.follow) setCamFollow(false); cam.x -= dx / cam.zoom; cam.y -= dy / cam.zoom; clampCamera(); }
+        cam.lastX = e.clientX; cam.lastY = e.clientY;
+      }
+      if (!fx.titleActive && fx.platform !== 'mobile') {
+        fx.hoverTile = screenToTile(e.clientX, e.clientY);
+        updateTooltip(e.clientX, e.clientY);
+      }
+    });
+    window.addEventListener('mouseup', e => {
+      if (Date.now() - fx.lastTouchTime < 750) return;
+      if (!cam.dragging) return;
+      const wasClick = cam.moved < 8 && e.button === 0 && e.target === canvas;
+      cam.dragging = false;
+      if (wasClick && !fx.titleActive) { const t = screenToTile(e.clientX, e.clientY); if (t) applyTool(t); }
+    });
+
+    // Touch controls (Exact tap coordinates, zero ghost clicks, centered two-finger pinch zoom!)
+    let touchState = { active: false, id: null, moved: 0, startX: 0, startY: 0, lastX: 0, lastY: 0, pinchDist: 0 };
+    canvas.addEventListener('touchstart', e => {
+      if (e.cancelable) e.preventDefault();
+      fx.lastTouchTime = Date.now();
+      if (e.touches.length === 2) {
+        touchState.pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        touchState.active = false;
+        touchState.id = null;
+      } else if (e.touches.length === 1) {
+        const p = e.touches[0];
+        touchState = {
+          active: true, id: p.identifier, moved: 0,
+          startX: p.clientX, startY: p.clientY,
+          lastX: p.clientX, lastY: p.clientY, pinchDist: 0
+        };
+      }
+    }, { passive: false });
+    canvas.addEventListener('touchmove', e => {
+      if (e.cancelable) e.preventDefault();
+      fx.lastTouchTime = Date.now();
+      if (e.touches.length === 2 && touchState.pinchDist > 0) {
+        const rect = canvas.getBoundingClientRect();
+        const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        if (rect.width && rect.height && nd > 5) {
+          const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
+          const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
+          const sx = canvas.width / rect.width, sy = canvas.height / rect.height;
+          const prevZ = cam.zoom;
+          const wx = (midX * sx) / prevZ + cam.x;
+          const wy = (midY * sy) / prevZ + cam.y;
+          if (cam.follow) setCamFollow(false);
+          setZoom(prevZ * (nd / touchState.pinchDist));
+          cam.x = wx - (midX * sx) / cam.zoom;
+          cam.y = wy - (midY * sy) / cam.zoom;
+          clampCamera();
+        }
+        touchState.pinchDist = nd;
+      } else if (touchState.active && e.touches.length === 1) {
+        const p = e.touches[0];
+        const dx = p.clientX - touchState.lastX, dy = p.clientY - touchState.lastY;
+        touchState.moved += Math.hypot(dx, dy);
+        if (touchState.moved >= 12) {
+          const rect = canvas.getBoundingClientRect();
+          const sx = rect.width ? (canvas.width / rect.width) : 1;
+          const sy = rect.height ? (canvas.height / rect.height) : 1;
+          if (cam.follow) setCamFollow(false);
+          cam.x -= (dx * sx) / cam.zoom;
+          cam.y -= (dy * sy) / cam.zoom;
+          clampCamera();
+        }
+        touchState.lastX = p.clientX; touchState.lastY = p.clientY;
+      }
+    }, { passive: false });
+    canvas.addEventListener('touchend', e => {
+      if (e.cancelable) e.preventDefault();
+      fx.lastTouchTime = Date.now();
+      if (touchState.active && touchState.moved < 12 && !fx.titleActive) {
+        // Use initial finger-down coordinates to eliminate thumb-lift roll error!
+        const t = screenToTile(touchState.startX, touchState.startY);
+        if (t) applyTool(t);
+      }
+      if (e.touches.length === 0) {
+        touchState.active = false;
+        touchState.id = null;
+        touchState.pinchDist = 0;
+      }
+    }, { passive: false });
+    canvas.addEventListener('touchcancel', () => {
+      touchState.active = false;
+      touchState.id = null;
+      touchState.pinchDist = 0;
+    });
+
+    // Minimap click & touch
+    function jumpCameraFromMinimap(clientX, clientY) {
+      if (cam.follow) setCamFollow(false);
+      const rect = miniCanvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      cam.x = ((clientX - rect.left) / rect.width) * COLS * BASE_TILE - (canvas.width / cam.zoom) / 2;
+      cam.y = ((clientY - rect.top) / rect.height) * ROWS * BASE_TILE - (canvas.height / cam.zoom) / 2;
+      clampCamera();
+    }
+    miniCanvas.addEventListener('mousedown', e => {
+      if (Date.now() - fx.lastTouchTime < 750) return;
+      jumpCameraFromMinimap(e.clientX, e.clientY);
+    });
+    miniCanvas.addEventListener('touchstart', e => {
+      if (e.cancelable) e.preventDefault();
+      fx.lastTouchTime = Date.now();
+      if (e.touches.length) jumpCameraFromMinimap(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: false });
+    miniCanvas.addEventListener('touchmove', e => {
+      if (e.cancelable) e.preventDefault();
+      if (e.touches.length) jumpCameraFromMinimap(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: false });
+
+    // Platform Selector Buttons (Title Screen & Rotate Prompt)
+    document.getElementById('btn-platform-pc').addEventListener('click', () => {
+      SFX.click(); fx.rotateDismissed = false; applyPlatformMode('pc', true);
+    });
+    document.getElementById('btn-platform-mobile').addEventListener('click', () => {
+      SFX.click(); fx.rotateDismissed = false; applyPlatformMode('mobile', true);
+    });
+    document.getElementById('btn-switch-platform').addEventListener('click', () => {
+      SFX.click(); fx.rotateDismissed = false; applyPlatformMode('mobile', true);
+      showToast('📱 Mobil (Yan Ekran) modu açıldı!');
+    });
+    document.getElementById('btn-rotate-landscape').addEventListener('click', () => {
+      SFX.click(); tryEnterLandscapeFullscreen();
+    });
+    document.getElementById('btn-rotate-dismiss').addEventListener('click', () => {
+      SFX.click(); fx.rotateDismissed = true; updateRotateOverlay();
+    });
+
+    // Mobile Floating Action Buttons & Drawer
+    document.getElementById('fab-hand').addEventListener('click', () => { SFX.click(); selectTool('hand'); });
+    document.getElementById('fab-mount').addEventListener('click', () => toggleMountNearestTractor());
+    document.getElementById('fab-remove').addEventListener('click', () => { SFX.click(); selectTool('remove'); });
+    document.getElementById('fab-zoom-in').addEventListener('click', () => { SFX.click(); setZoom(cam.zoom + 0.18); });
+    document.getElementById('fab-zoom-out').addEventListener('click', () => { SFX.click(); setZoom(cam.zoom - 0.18); });
+    document.getElementById('fab-dpad').addEventListener('click', () => {
+      SFX.click();
+      fx.dpadVisible = !fx.dpadVisible;
+      document.getElementById('mobile-dpad').classList.toggle('hidden', !fx.dpadVisible);
+      document.getElementById('fab-dpad').classList.toggle('active', fx.dpadVisible);
+      if (!fx.dpadVisible) fx.dpadDir = { x: 0, y: 0 };
+    });
+    document.getElementById('fab-fullscreen').addEventListener('click', () => { SFX.click(); tryEnterLandscapeFullscreen(); });
+
+    document.getElementById('btn-mobile-menu').addEventListener('click', () => {
+      SFX.click(); updateHUD();
+      document.getElementById('mobile-drawer').classList.remove('hidden');
+    });
+    document.getElementById('btn-mobile-drawer-close').addEventListener('click', () => closeModal('mobile-drawer'));
+    document.getElementById('mdr-market').addEventListener('click', () => { closeModal('mobile-drawer'); openMarketModal('borsa'); });
+    document.getElementById('mdr-upgrades').addEventListener('click', () => { closeModal('mobile-drawer'); openMarketModal('upgrades'); });
+    document.getElementById('mdr-infra').addEventListener('click', () => {
+      SFX.click(); state.infraOverlay = !state.infraOverlay;
+      document.getElementById('btn-infra').classList.toggle('active', state.infraOverlay);
+      closeModal('mobile-drawer');
+    });
+    document.getElementById('mdr-quests').addEventListener('click', () => {
+      closeModal('mobile-drawer'); document.getElementById('quest-panel').classList.toggle('hidden');
+    });
+    document.getElementById('mdr-tutorial').addEventListener('click', () => { closeModal('mobile-drawer'); openTutorial(0); });
+    document.getElementById('mdr-save').addEventListener('click', () => { closeModal('mobile-drawer'); saveGame(false); });
+    document.getElementById('mdr-mute').addEventListener('click', () => {
+      document.getElementById('btn-mute').textContent = SFX.toggleMute() ? '🔇' : '🔊';
+      updateHUD();
+    });
+    document.getElementById('mdr-follow').addEventListener('click', () => { SFX.click(); setCamFollow(!cam.follow); closeModal('mobile-drawer'); });
+    document.getElementById('mdr-home').addEventListener('click', () => {
+      SFX.click(); setCamFollow(false); cam.x = 4 * BASE_TILE; cam.y = 2 * BASE_TILE; clampCamera(); closeModal('mobile-drawer');
+    });
+    document.getElementById('mdr-map').addEventListener('click', () => {
+      SFX.click(); document.getElementById('minimap-wrap').classList.toggle('hidden'); closeModal('mobile-drawer');
+    });
+    document.getElementById('mdr-fullscreen').addEventListener('click', () => { closeModal('mobile-drawer'); tryEnterLandscapeFullscreen(); });
+    document.getElementById('mdr-switch-pc').addEventListener('click', () => {
+      SFX.click(); applyPlatformMode('pc', true); showToast('💻 PC moduna geçildi!');
+    });
+    document.getElementById('mdr-menu').addEventListener('click', () => {
+      closeModal('mobile-drawer'); saveGame(true); updateTitleScreenUI();
+      fx.titleActive = true; document.getElementById('title-screen').classList.remove('hidden');
+    });
+    document.getElementById('mdr-reset').addEventListener('click', () => {
+      closeModal('mobile-drawer'); document.getElementById('reset-modal').classList.remove('hidden');
+    });
+
+    // Virtual D-Pad Bindings (Mouse + Touch safe)
+    document.querySelectorAll('.dpad-btn[data-dx]').forEach(btn => {
+      const dx = parseInt(btn.dataset.dx, 10) || 0;
+      const dy = parseInt(btn.dataset.dy, 10) || 0;
+      const press = e => {
+        if (e.cancelable) e.preventDefault();
+        fx.lastTouchTime = Date.now();
+        fx.dpadDir = { x: dx, y: dy };
+        btn.classList.add('pressed');
+      };
+      const release = () => {
+        if (fx.dpadDir.x === dx && fx.dpadDir.y === dy) fx.dpadDir = { x: 0, y: 0 };
+        btn.classList.remove('pressed');
+      };
+      btn.addEventListener('touchstart', press, { passive: false });
+      btn.addEventListener('touchend', release);
+      btn.addEventListener('touchcancel', release);
+      btn.addEventListener('mousedown', press);
+      btn.addEventListener('mouseup', release);
+      btn.addEventListener('mouseleave', release);
+    });
+    window.addEventListener('touchend', () => {
+      if (document.querySelectorAll('.dpad-btn.pressed').length === 0) fx.dpadDir = { x: 0, y: 0 };
+    });
+
+    // =========================================================================
+    // 13. BIG SCREEN MARKET, EXCHANGE, TRACTORS, WORKERS, PARCELS & UPGRADES
+    // =========================================================================
+    function sparklineSVG(hist, up) {
+      if (!Array.isArray(hist) || hist.length < 2) return '';
+      const w = 110, h = 28, pad = 2;
+      const min = Math.min(...hist), max = Math.max(...hist);
       const span = Math.max(1, max - min);
-      const pts = arr.map((v, i) => `${((i / (arr.length - 1)) * 96).toFixed(1)},${(24 - ((v - min) / span) * 20).toFixed(1)}`).join(' ');
-      return `<svg width="96" height="26" class="bg-black/40 rounded border border-amber-900/50"><polyline fill="none" stroke="${color}" stroke-width="2" points="${pts}"/></svg>`;
+      const pts = hist.map((v, i) => {
+        const ptX = pad + (i / (hist.length - 1)) * (w - pad * 2);
+        const ptY = h - pad - ((v - min) / span) * (h - pad * 2);
+        return `${ptX.toFixed(1)},${ptY.toFixed(1)}`;
+      }).join(' ');
+      const stroke = up ? '#34d399' : '#f87171';
+      return `<svg width="${w}" height="${h}" class="bg-black/40 rounded border border-amber-900/60 shrink-0"><polyline fill="none" stroke="${stroke}" stroke-width="2" points="${pts}"/></svg>`;
     }
 
     function openMarketModal(tab = 'borsa') {
@@ -3915,43 +4690,64 @@
     }
 
     function renderMarketTab(tab) {
+      if (!state) return;
       document.querySelectorAll('.mtab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-      document.getElementById('market-money-badge').textContent = `💰 ${Math.round(state.money).toLocaleString('tr-TR')} ₺`;
-      document.getElementById('market-header-sub').textContent = `${SEASONS[state.season].icon} ${SEASONS[state.season].name} • Gün ${state.day} • ${getDiff().label}`;
-      document.getElementById('market-ticker').textContent = state.market.trendText;
+      const s = SEASONS[state.season];
+      const sub = document.getElementById('market-header-sub');
+      if (sub) sub.textContent = `${s.icon} ${s.name} • Gün ${state.day} • ${getDiff().label}`;
+      const mb = document.getElementById('market-money-badge');
+      if (mb) mb.textContent = `💰 ${Math.round(state.money).toLocaleString('tr-TR')} ₺`;
+      const tk = document.getElementById('market-ticker');
+      if (tk) tk.textContent = state.market.trendText || '';
       const body = document.getElementById('market-body');
+      if (!body) return;
 
       if (tab === 'borsa') {
-        let totalVal = 0;
-        Object.keys(CROPS).forEach(k => { totalVal += (state.warehouse[k] || 0) * state.market.prices[k]; });
+        let totalItems = 0, totalVal = 0;
+        Object.keys(CROPS).forEach(k => {
+          const q = state.warehouse[k] || 0;
+          totalItems += q;
+          totalVal += q * (state.market.prices[k] || 0);
+        });
         let html = `
           <div class="pixel-panel-dark p-3 mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div class="font-pixel text-sm text-amber-200">📦 Toplam Ambar Değeri: <b class="text-emerald-300">${totalVal.toLocaleString('tr-TR')} ₺</b></div>
-            <button id="btn-sell-all-crops" class="pixel-btn gold text-xs sm:text-sm px-4 py-1.5" ${totalVal <= 0 ? 'disabled' : ''}>💰 Tüm Ambarı Sat (+${totalVal.toLocaleString('tr-TR')} ₺)</button>
+            <div class="font-pixel text-sm text-amber-200">
+              📦 Ambar: <b class="text-amber-300">${totalItems} adet</b> • Tahmini Değer: <b class="text-emerald-300">${totalVal.toLocaleString('tr-TR')} ₺</b>
+            </div>
+            <button id="btn-sell-all-crops" class="pixel-btn gold text-xs sm:text-sm px-4 py-1.5" ${totalItems === 0 ? 'disabled' : ''}>
+              💰 Tüm Ambarı Sat (${totalVal.toLocaleString('tr-TR')} ₺)
+            </button>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">`;
         Object.keys(CROPS).forEach(k => {
-          const c = CROPS[k], qty = state.warehouse[k] || 0, price = state.market.prices[k];
-          const base = scaledSell(c.basePrice);
-          const diffPct = Math.round(((price - base) / Math.max(1, base)) * 100);
-          const trendCol = diffPct >= 8 ? '#34d399' : (diffPct <= -8 ? '#f87171' : '#facc15');
-          const trendTxt = diffPct >= 8 ? `▲ +${diffPct}%` : (diffPct <= -8 ? `▼ ${diffPct}%` : '━ Normal');
+          const c = CROPS[k];
+          const q = state.warehouse[k] || 0;
+          const curP = state.market.prices[k] || scaledSell(c.basePrice);
+          const hist = state.market.history[k] || [curP, curP];
+          const prevP = hist.length >= 2 ? hist[hist.length - 2] : curP;
+          const pct = prevP ? Math.round(((curP - prevP) / prevP) * 100) : 0;
+          const up = pct >= 0;
+          const inS = c.seasons.includes(state.season);
           html += `
             <div class="pixel-panel-dark p-3 flex flex-col gap-2">
-              <div class="flex items-center gap-3">
-                <img src="${CROP_ICONS_URL[k]}" alt="${c.name}" class="w-12 h-12 rounded-lg border border-amber-800 bg-black/40" style="image-rendering:pixelated;">
-                <div class="flex-1 min-w-0">
-                  <div class="font-pixel text-amber-200 font-bold leading-tight">${c.name}</div>
-                  <div class="font-pixel text-xs text-emerald-300"><b>${price} ₺/ad</b> <span style="color:${trendCol}">${trendTxt}</span></div>
-                  <div class="font-pixel text-[11px] text-amber-100/80">Ambar: <b>${qty}</b></div>
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <img src="${CROP_ICONS_URL[k]}" alt="${c.name}" class="w-14 h-14 rounded-lg border border-amber-800 bg-black/45 shrink-0" style="image-rendering:pixelated;">
+                  <div class="min-w-0">
+                    <div class="font-pixel text-amber-200 font-bold leading-tight truncate">${c.name}</div>
+                    <div class="font-pixel text-[10px] ${inS ? 'text-emerald-400' : 'text-sky-300'}">${inS ? 'Mevsiminde ▲' : c.seasons.map(idx => SEASONS[idx].name).join('/')}</div>
+                    <div class="font-pixel text-xs text-amber-100/90 mt-0.5">Stok: <b class="text-yellow-300">${q}</b></div>
+                  </div>
+                </div>
+                <div class="flex flex-col items-end shrink-0">
+                  <div class="font-pixel text-base text-emerald-300 font-bold">${curP} ₺</div>
+                  <div class="font-pixel text-[11px] ${up ? 'text-emerald-400' : 'text-red-400'}">${up ? '▲' : '▼'} %${Math.abs(pct)}</div>
+                  ${sparklineSVG(hist, up)}
                 </div>
               </div>
-              <div class="flex items-center justify-between gap-2">
-                ${renderSparklineSVG(state.market.history[k], trendCol)}
-                <div class="flex flex-col gap-1">
-                  <button class="pixel-btn green text-[11px] py-0.5 px-2 sell-one-btn" data-crop="${k}" ${qty <= 0 ? 'disabled' : ''}>Sat 1</button>
-                  <button class="pixel-btn gold text-[11px] py-0.5 px-2 sell-all-btn" data-crop="${k}" ${qty <= 0 ? 'disabled' : ''}>Tümü</button>
-                </div>
+              <div class="flex gap-1.5">
+                <button class="pixel-btn green text-xs flex-1 sell-one-btn" data-crop="${k}" ${q <= 0 ? 'disabled' : ''}>Sat +1 (${curP}₺)</button>
+                <button class="pixel-btn gold text-xs flex-1 sell-all-btn" data-crop="${k}" ${q <= 0 ? 'disabled' : ''}>Tümü (${q})</button>
               </div>
             </div>`;
         });
@@ -4328,100 +5124,6 @@
       else el.textContent = 'Henüz kayıtlı bir oyun bulunmuyor.';
     }
 
-    // =========================================================================
-    // 14. INPUT, PINCH-ZOOM, EVENT BINDINGS & MAIN LOOP
-    // =========================================================================
-    function resizeCanvas() {
-      const parent = canvas.parentElement;
-      if (parent) { canvas.width = Math.max(320, parent.clientWidth); canvas.height = Math.max(240, parent.clientHeight); }
-      titleCanvas.width = window.innerWidth;
-      titleCanvas.height = window.innerHeight;
-      clampCamera();
-    }
-
-    function screenToTile(clientX, clientY) {
-      const rect = canvas.getBoundingClientRect();
-      const c = Math.floor(((clientX - rect.left) / cam.zoom + cam.x) / BASE_TILE);
-      const r = Math.floor(((clientY - rect.top) / cam.zoom + cam.y) / BASE_TILE);
-      return (c >= 0 && c < COLS && r >= 0 && r < ROWS) ? state.grid[r][c] : null;
-    }
-
-    function setCamFollow(on) {
-      cam.follow = on;
-      const b = document.getElementById('btn-cam-follow');
-      if (b) { b.textContent = on ? '🧑‍🌾 Takip' : '🖐️ Serbest'; b.classList.toggle('green', on); }
-    }
-
-    function setZoom(z) {
-      cam.zoom = Math.max(0.55, Math.min(1.8, z));
-      document.querySelectorAll('.zoom-btn').forEach(b => b.classList.toggle('active', Math.abs(parseFloat(b.dataset.zoom) - cam.zoom) < 0.05));
-      clampCamera();
-    }
-
-    // Mouse controls
-    canvas.addEventListener('contextmenu', e => e.preventDefault());
-    canvas.addEventListener('mousedown', e => {
-      cam.dragging = true; cam.moved = e.button === 2 || keys['Space'] ? 99 : 0;
-      cam.lastX = e.clientX; cam.lastY = e.clientY;
-    });
-    window.addEventListener('mousemove', e => {
-      if (cam.dragging) {
-        const dx = e.clientX - cam.lastX, dy = e.clientY - cam.lastY;
-        cam.moved += Math.hypot(dx, dy);
-        if (cam.moved >= 8) { if (cam.follow) setCamFollow(false); cam.x -= dx / cam.zoom; cam.y -= dy / cam.zoom; clampCamera(); }
-        cam.lastX = e.clientX; cam.lastY = e.clientY;
-      }
-      if (!fx.titleActive) { fx.hoverTile = screenToTile(e.clientX, e.clientY); updateTooltip(e.clientX, e.clientY); }
-    });
-    window.addEventListener('mouseup', e => {
-      if (!cam.dragging) return;
-      const wasClick = cam.moved < 8 && e.button === 0 && e.target === canvas;
-      cam.dragging = false;
-      if (wasClick && !fx.titleActive) { const t = screenToTile(e.clientX, e.clientY); if (t) applyTool(t); }
-    });
-
-    // Touch controls (Single finger tap/pan + Two-finger pinch zoom)
-    let touchState = { active: false, moved: 0, lastX: 0, lastY: 0, pinchDist: 0 };
-    canvas.addEventListener('touchstart', e => {
-      if (e.touches.length === 2) {
-        touchState.pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-        touchState.active = false;
-      } else if (e.touches.length === 1) {
-        const p = e.touches[0];
-        touchState = { active: true, moved: 0, lastX: p.clientX, lastY: p.clientY, pinchDist: 0 };
-      }
-    }, { passive: true });
-    canvas.addEventListener('touchmove', e => {
-      if (e.touches.length === 2 && touchState.pinchDist > 0) {
-        const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-        setZoom(cam.zoom * (nd / touchState.pinchDist));
-        touchState.pinchDist = nd;
-      } else if (touchState.active && e.touches.length === 1) {
-        const p = e.touches[0];
-        const dx = p.clientX - touchState.lastX, dy = p.clientY - touchState.lastY;
-        touchState.moved += Math.hypot(dx, dy);
-        if (touchState.moved >= 10) { if (cam.follow) setCamFollow(false); cam.x -= dx / cam.zoom; cam.y -= dy / cam.zoom; clampCamera(); }
-        touchState.lastX = p.clientX; touchState.lastY = p.clientY;
-      }
-    }, { passive: true });
-    canvas.addEventListener('touchend', e => {
-      if (touchState.active && touchState.moved < 10 && !fx.titleActive && e.changedTouches.length) {
-        const p = e.changedTouches[0];
-        const t = screenToTile(p.clientX, p.clientY);
-        if (t) applyTool(t);
-      }
-      if (e.touches.length === 0) touchState.active = false;
-    });
-
-    // Minimap click
-    miniCanvas.addEventListener('mousedown', e => {
-      if (cam.follow) setCamFollow(false);
-      const rect = miniCanvas.getBoundingClientRect();
-      cam.x = ((e.clientX - rect.left) / rect.width) * COLS * BASE_TILE - (canvas.width / cam.zoom) / 2;
-      cam.y = ((e.clientY - rect.top) / rect.height) * ROWS * BASE_TILE - (canvas.height / cam.zoom) / 2;
-      clampCamera();
-    });
-
     // UI Button Events
     document.getElementById('cow-teaser-card').addEventListener('click', () => {
       fx.cowIdx = (fx.cowIdx + 1) % COW_BREEDS.length;
@@ -4434,7 +5136,13 @@
         loadGame();
         fx.titleActive = false;
         document.getElementById('title-screen').classList.add('hidden');
-        resizeCanvas(); buildHotbar(); selectTool(state.selectedTool || 'hoe'); renderQuestsUI(); computeNetworks(0);
+        if (fx.platform === 'mobile') {
+          tryEnterLandscapeFullscreen();
+          document.getElementById('minimap-wrap').classList.add('hidden');
+          document.getElementById('quest-panel').classList.add('hidden');
+        }
+        resizeCanvas(); setTimeout(resizeCanvas, 200);
+        buildHotbar(); selectTool(state.selectedTool || 'hoe'); renderQuestsUI(); computeNetworks(0);
       } else {
         openCharModal('new');
       }
@@ -4468,7 +5176,13 @@
         saveGame(true);
         fx.titleActive = false;
         document.getElementById('title-screen').classList.add('hidden');
-        resizeCanvas(); buildHotbar(); selectTool('hoe'); renderQuestsUI(); computeNetworks(0);
+        if (fx.platform === 'mobile') {
+          tryEnterLandscapeFullscreen();
+          document.getElementById('minimap-wrap').classList.add('hidden');
+          document.getElementById('quest-panel').classList.add('hidden');
+        }
+        resizeCanvas(); setTimeout(resizeCanvas, 200);
+        buildHotbar(); selectTool('hoe'); renderQuestsUI(); computeNetworks(0);
         cam.x = 4 * BASE_TILE; cam.y = 2 * BASE_TILE; setCamFollow(true);
         SFX.upgrade();
         if (charDraftDiff === 'easy') showToast('🎁 Kolay Mod hediyesi: +2.000 ₺ ve Baba Yadigarı traktörün garaj önünde!');
@@ -4538,6 +5252,7 @@
       const first = TOOLS.find(t => t.cat === state.selectedCat);
       if (first) selectTool(first.id);
     }));
+    document.getElementById('btn-quick-hand').addEventListener('click', () => { SFX.click(); selectTool('hand'); });
     document.getElementById('btn-quick-remove').addEventListener('click', () => { SFX.click(); selectTool('remove'); });
     document.getElementById('btn-cancel-task').addEventListener('click', () => cancelPlayerTask(true));
 
@@ -4558,8 +5273,11 @@
       keys[e.code] = true;
       const hasOpenModal = Array.from(document.querySelectorAll('.modal-backdrop')).some(el => !el.classList.contains('hidden'));
       if (e.code === 'Tab' && !fx.titleActive) {
-        e.preventDefault(); state.infraOverlay = !state.infraOverlay;
+        e.preventDefault();
+        state.infraOverlay = !state.infraOverlay;
         document.getElementById('btn-infra').classList.toggle('active', state.infraOverlay);
+      } else if ((e.code === 'KeyH' || e.code === 'Digit0') && !fx.titleActive && !hasOpenModal) {
+        SFX.click(); selectTool('hand');
       } else if (e.code === 'KeyX' && !fx.titleActive && !hasOpenModal) {
         SFX.click(); selectTool('remove');
       } else if (e.code === 'KeyF' && !fx.titleActive && !hasOpenModal) {
@@ -4571,7 +5289,7 @@
         let closed = false;
         const qp = document.getElementById('quest-panel');
         if (qp && !qp.classList.contains('hidden')) { qp.classList.add('hidden'); closed = true; }
-        ['market-modal', 'parcel-modal', 'house-modal', 'reset-modal', 'save-mgr-modal', 'tutorial-modal', 'char-modal'].forEach(id => {
+        ['market-modal', 'parcel-modal', 'house-modal', 'reset-modal', 'save-mgr-modal', 'tutorial-modal', 'char-modal', 'mobile-drawer'].forEach(id => {
           const el = document.getElementById(id);
           if (el && !el.classList.contains('hidden')) { el.classList.add('hidden'); closed = true; }
         });
@@ -4584,6 +5302,14 @@
     });
     window.addEventListener('keyup', e => { keys[e.code] = false; });
     window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('orientationchange', () => {
+      setTimeout(resizeCanvas, 120);
+      setTimeout(resizeCanvas, 360);
+    });
+    document.addEventListener('fullscreenchange', () => { setTimeout(resizeCanvas, 120); });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => resizeCanvas());
+    }
     window.addEventListener('beforeunload', () => { if (!fx.titleActive && state) saveGame(true); });
 
     // Main Loop
@@ -4606,8 +5332,16 @@
         buildSprites();
         state = createInitialState();
         computeNetworks(0);
+        applyPlatformMode(fx.platform, false);
+        if (window.innerWidth < 768 || fx.platform === 'mobile') {
+          document.getElementById('minimap-wrap').classList.add('hidden');
+        }
+        try {
+          if (typeof ResizeObserver !== 'undefined' && canvas.parentElement) {
+            new ResizeObserver(() => resizeCanvas()).observe(canvas.parentElement);
+          }
+        } catch (e) {}
         resizeCanvas();
-        if (window.innerWidth < 768) document.getElementById('minimap-wrap').classList.add('hidden');
         buildHotbar();
         selectTool('hoe');
         renderQuestsUI();
